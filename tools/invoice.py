@@ -46,6 +46,21 @@ def img_tag(rel, cls):
     return f'<img class="{cls}" src="data:image/png;base64,{base64.b64encode(p.read_bytes()).decode()}">'
 
 
+FONT_DIR = ROOT / "assets" / "fonts"
+
+
+def font_css():
+    """同梱の Noto Sans JP（OFL）を埋め込む。太字も本物の太字書体になり、PDF の文字がにじまない。"""
+    css = []
+    for w in (400, 700):
+        for sub in ("latin", "latin-ext", "japanese"):
+            f = FONT_DIR / f"noto-sans-jp-{sub}-{w}-normal.woff2"
+            if f.exists():
+                css.append(f"@font-face {{ font-family:'NotoJP'; font-weight:{w}; "
+                           f"src:url('{f.as_uri()}') format('woff2'); }}")
+    return "\n".join(css)
+
+
 def render(res):
     co = load_json("company.json")
     priv = load_json("private.json")
@@ -81,8 +96,9 @@ def render(res):
 <title>御請求書 - {e(res.get('件名',''))}</title>
 <style>
 @page {{ size: A4; margin: 0; }}
+{font_css()}
 * {{ box-sizing:border-box; }}
-body {{ margin:0; background:#fff; color:#000; font-family:"IPAPGothic","IPAGothic","Hiragino Sans","Yu Gothic",sans-serif; }}
+body {{ font-synthesis:none; margin:0; background:#fff; color:#000; font-family:"NotoJP","IPAPGothic","IPAGothic","Hiragino Sans","Yu Gothic",sans-serif; }}
 .page {{ width:210mm; height:297mm; padding:10mm 8mm; font-size:9pt; position:relative; }}
 .pageno {{ text-align:right; font-size:8pt; }}
 .no {{ margin:8mm 0 0 auto; width:53mm; border-bottom:1px solid #000; padding-bottom:1mm; }}
@@ -94,7 +110,7 @@ h1 {{ margin:2mm 0 3mm; background:#1a86d8; color:#fff; font-size:15pt; font-wei
 .to1 {{ font-size:10.5pt; }}
 .to2 {{ font-size:12pt; text-align:right; border-bottom:1px solid #000; padding:1.5mm 0 0.5mm; }}
 .toaddr {{ margin-top:1mm; line-height:1.5; min-height:14mm; }}
-.greet {{ margin-top:8mm; line-height:2; }}
+.greet {{ margin-top:8mm; line-height:2; white-space:nowrap; }}
 .kv {{ margin-top:3mm; }}
 .kv div {{ display:flex; border-bottom:1px solid #000; padding:1mm 0 0.6mm; }}
 .kv div span:first-child {{ width:36mm; }}
