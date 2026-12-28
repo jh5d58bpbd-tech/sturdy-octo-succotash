@@ -63,11 +63,19 @@ def render(res):
     to_lines = [res.get("宛先", "")] + ([f'{res["宛先担当"]} {honorific}'] if res.get("宛先担当") else [])
     if not res.get("宛先担当"):
         to_lines[0] += f" {res.get('敬称', '御中')}"
-    terms = [("納入期日", res.get("納入期日", "")), ("受渡場所", res.get("受渡場所", "")),
-             ("取引方法", res.get("取引方法", "")), ("有効期限", res.get("有効期限", ""))]
+    invoice = res.get("書類") == "請求書"
+    if invoice:
+        bank = res.get("振込先") or co.get("振込先", "")
+        terms = [("施工日", res.get("施工日", "")), ("お支払期限", res.get("支払期限", "")),
+                 ("お振込先", bank), ("備考", res.get("備考", "振込手数料は貴社にてご負担願います"))]
+        title, lead, total_label = "御請求書", "下記のとおり御請求申し上げます。", "ご請求金額"
+    else:
+        terms = [("納入期日", res.get("納入期日", "")), ("受渡場所", res.get("受渡場所", "")),
+                 ("取引方法", res.get("取引方法", "")), ("有効期限", res.get("有効期限", ""))]
+        title, lead, total_label = "御見積書", "下記のとおり御見積り申し上げます。", "合計金額"
 
     return f"""<!doctype html><html lang="ja"><head><meta charset="utf-8">
-<title>{e(res.get('件名','御見積書'))}</title>
+<title>{e(res.get('件名', title))}</title>
 <style>
 @page {{ size: A4; margin: 0; }}
 :root {{ --blue:#0000a0; --head:#c8c8ff; }}
@@ -84,7 +92,8 @@ h1 {{ margin:0 auto; width:68mm; background:var(--blue); color:#fff; text-align:
 .subject {{ font-size:11.5pt; margin-top:4mm; border-bottom:1px solid var(--blue); padding:0 0 1mm; }}
 .lead {{ text-align:center; margin-top:4mm; }}
 .terms {{ margin-top:5mm; line-height:1.75; font-size:10pt; }}
-.terms span.k {{ display:inline-block; width:28mm; text-align-last:justify; padding-right:6mm; }}
+.terms > div {{ display:flex; }}
+.terms span.k {{ flex:none; width:28mm; text-align-last:justify; padding-right:6mm; }}
 .right {{ width:84mm; position:relative; }}
 .date {{ text-align:right; font-size:11.5pt; margin-top:1mm; }}
 .date b {{ font-weight:normal; color:var(--blue); }}
@@ -115,13 +124,13 @@ table {{ border-collapse:collapse; width:100%; }}
 .items td.yohaku {{ padding-left:30mm; }}
 .r {{ text-align:right; }} .c {{ text-align:center; }}
 </style></head><body><div class="page">
-<h1>御見積書</h1>
+<h1>{title}</h1>
 <div class="top">
  <div class="left">
   <div class="docno blue">書類No. {e(res.get('書類No',''))}</div>
   <div class="to">{'<br>'.join(e(x) for x in to_lines)}</div>
   <div class="subject">{e(res.get('件名',''))}</div>
-  <div class="lead blue">下記のとおり御見積り申し上げます。</div>
+  <div class="lead blue">{lead}</div>
   <div class="terms blue">{''.join(f'<div><span class="k">{k}</span><span style="color:#000">{e(v)}</span></div>' for k, v in terms)}</div>
  </div>
  <div class="right">
@@ -131,7 +140,7 @@ table {{ border-collapse:collapse; width:100%; }}
   <div class="stamps"><div>{stamp}</div><div></div></div>
  </div>
 </div>
-<table class="sum"><tr><th>小計</th><th>消費税</th><th>合計金額</th></tr>
+<table class="sum"><tr><th>小計</th><th>消費税</th><th>{total_label}</th></tr>
 <tr><td class="r" style="width:33%">￥{num(res['小計'])}</td>
 <td style="width:33%"><div class="tax"><span>外税{rate}%</span><span>￥{num(res['消費税'])}</span></div></td>
 <td class="total">￥{num(res['合計'])}</td></tr></table>
