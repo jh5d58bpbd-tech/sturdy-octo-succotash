@@ -136,8 +136,16 @@ def cmd_calc(path):
             "単価": int(price),
             "金額": int(amount),
         })
-    # 端数調整: 小計を指定単位で切り捨てて差額を「端数調整」行にする
-    unit = spec.get("端数調整単位", "自動")
+    # 消費税調整（インボイス未登録のため）: 税抜合計 × 率 を切り上げて値引き行にする
+    # 2026-10-01〜 は 5%÷1.1 ≒ 4.55%（相手の仕入税額控除 50%）、〜2026-09-30 は 1.82%（80%）
+    adj_rate = spec.get("消費税調整率")
+    if adj_rate:
+        adj = (subtotal * Decimal(str(adj_rate))).to_integral_value(rounding=ROUND_CEILING)
+        lines.append({"種別": "明細", "品名": "消費税調整", "規格": "", "数量": "1", "単位": "",
+                      "単価": -int(adj), "金額": -int(adj)})
+        subtotal -= adj
+    # 端数調整: 小計を指定単位で切り捨てて差額を「端数調整」行にする（消費税調整がある時は既定で無し）
+    unit = spec.get("端数調整単位", 0 if adj_rate else "自動")
     if unit == "自動":  # ユーザー指定: 合計は毎回端数調整で値引き
         unit = 10000 if subtotal >= 1000000 else 1000 if subtotal >= 100000 else 100
     if unit:
