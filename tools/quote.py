@@ -30,7 +30,7 @@
 import csv
 import json
 import sys
-from decimal import Decimal, ROUND_DOWN, ROUND_CEILING
+from decimal import Decimal, ROUND_DOWN, ROUND_CEILING, ROUND_HALF_UP
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -140,7 +140,8 @@ def cmd_calc(path):
     # 2026-10-01〜 は 5%÷1.1 ≒ 4.55%（相手の仕入税額控除 50%）、〜2026-09-30 は 1.82%（80%）
     adj_rate = spec.get("消費税調整率")
     if adj_rate:
-        adj = (subtotal * Decimal(str(adj_rate))).to_integral_value(rounding=ROUND_CEILING)
+        # 過去の請求書2件（RENT 7月分 -10,988・8月分 -4,168）と一致するのは四捨五入
+        adj = (subtotal * Decimal(str(adj_rate))).to_integral_value(rounding=ROUND_HALF_UP)
         lines.append({"種別": "明細", "品名": "消費税調整", "規格": "", "数量": "1", "単位": "",
                       "単価": -int(adj), "金額": -int(adj)})
         subtotal -= adj
@@ -155,7 +156,9 @@ def cmd_calc(path):
             lines.append({"種別": "明細", "品名": "端数調整", "規格": "", "数量": "", "単位": "",
                           "単価": None, "金額": int(diff)})
             subtotal = rounded
-    tax = yen(subtotal * rate)
+    # 消費税の端数: 既定は切り捨て。消費税調整のある請求書は過去の請求書（RENT 7月分 59,275.6→59,276）に合わせて四捨五入
+    tax_round = spec.get("消費税端数", "四捨五入" if adj_rate else "切り捨て")
+    tax = (subtotal * rate).quantize(Decimal("1"), rounding=ROUND_HALF_UP) if tax_round == "四捨五入" else yen(subtotal * rate)
     total = subtotal + tax
     result = {**{k: v for k, v in spec.items() if k != "明細"},
               "明細": lines, "小計": int(subtotal), "消費税": int(tax), "合計": int(total)}
