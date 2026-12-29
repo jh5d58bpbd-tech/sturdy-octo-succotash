@@ -67,8 +67,8 @@ def render(res):
     bank = res.get("振込先") or priv.get("振込先", "")
     # 請求書は個人事業主として出す（ユーザー指定）：private.json の「請求書発行者」を優先。
     # 会社名・登録番号は空（インボイス未登録）
-    co = {**co, **priv.get("請求書発行者", {})}
-    seal = img_tag(co.get("請求書印", "assets/丸印_五角.png"), "seal")
+    co = {**co, **priv.get("発行者", {})}
+    seal = img_tag(co.get("丸印", "assets/丸印_五角.png"), "seal")
 
     rows = []
     for l in res["明細"]:

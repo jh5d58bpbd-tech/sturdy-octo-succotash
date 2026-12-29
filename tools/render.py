@@ -31,6 +31,9 @@ def wareki_free(d):
 
 def render(res):
     co = json.loads((ROOT / "data" / "company.json").read_text(encoding="utf-8"))
+    priv_p = ROOT / "data" / "private.json"  # 住所・電話・口座（GitHub に送らない）
+    priv = json.loads(priv_p.read_text(encoding="utf-8")) if priv_p.exists() else {}
+    co = {**co, **priv.get("発行者", {})}
     seal = ""
     if co.get("角印") and (ROOT / co["角印"]).exists():
         b64 = base64.b64encode((ROOT / co["角印"]).read_bytes()).decode()
@@ -65,7 +68,7 @@ def render(res):
         to_lines[0] += f" {res.get('敬称', '御中')}"
     invoice = res.get("書類") == "請求書"
     if invoice:
-        bank = res.get("振込先") or co.get("振込先", "")
+        bank = res.get("振込先") or priv.get("振込先", "")
         terms = [("施工日", res.get("施工日", "")), ("お支払期限", res.get("支払期限", "")),
                  ("お振込先", bank), ("備考", res.get("備考", "振込手数料は貴社にてご負担願います"))]
         title, lead, total_label = "御請求書", "下記のとおり御請求申し上げます。", "ご請求金額"
@@ -135,8 +138,8 @@ table {{ border-collapse:collapse; width:100%; }}
  </div>
  <div class="right">
   <div class="date">{wareki_free(res.get('日付', date.today().isoformat()))}</div>
-  <div class="co">{seal}<div class="nm">{e(co['会社名'])}</div>
-   〒{e(co['郵便番号'])} {e(co['住所1'])}<br>{e(co['住所2'])}<br>TEL{e(co['TEL'])}<br>(登録番号 {e(co['登録番号'])})</div>
+  <div class="co">{seal}<div class="nm">{e(co.get('会社名') or co.get('氏名',''))}</div>
+   〒{e(co.get('郵便番号',''))}<br>{e(co.get('住所1',''))}{e(co.get('住所2',''))}<br>TEL {e(co.get('TEL',''))}{f"<br>(登録番号 {e(co['登録番号'])})" if co.get('登録番号') else ''}</div>
   <div class="stamps"><div>{stamp}</div><div></div></div>
  </div>
 </div>

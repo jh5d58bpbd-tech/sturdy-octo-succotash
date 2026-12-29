@@ -6,3 +6,6 @@ data/private.json
 # 振込先（口座番号）が入る請求書の出力は GitHub に送らない
 請求書/*.pdf
 請求書/*.html
+# 見積書の PDF/HTML も個人の住所・電話が入るので GitHub に送らない
+見積書/**/*.pdf
+見積書/**/*.html
