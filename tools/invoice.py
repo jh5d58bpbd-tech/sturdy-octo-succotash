@@ -65,6 +65,9 @@ def render(res):
     co = load_json("company.json")
     priv = load_json("private.json")
     bank = res.get("振込先") or priv.get("振込先", "")
+    # 請求書は個人事業主として出す（ユーザー指定）：private.json の「請求書発行者」を優先。
+    # 会社名・登録番号は空（インボイス未登録）
+    co = {**co, **priv.get("請求書発行者", {})}
     seal = img_tag(co.get("請求書印", "assets/丸印_五角.png"), "seal")
 
     rows = []
@@ -154,7 +157,7 @@ table {{ border-collapse:collapse; width:100%; }}
  </div>
  <div class="right">
   <div class="me">{seal}
-   <div class="nm">{e(co.get('会社名',''))}</div>
+   {f'<div class="nm">{e(co["会社名"])}</div>' if co.get('会社名') else ''}
    <div>〒{e(co.get('郵便番号',''))}</div>
    <div>{e(co.get('住所1',''))}{e(co.get('住所2',''))}</div>
    <div>Tel:{e(co.get('TEL','').replace('-', ''))}</div>
